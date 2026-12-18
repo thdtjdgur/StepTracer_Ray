@@ -163,9 +163,9 @@ During startup testing on the custom STM32G474VET6 board, the firmware stopped i
 
 1. **Debugger findings.** I followed the call stack to `SystemClock_Config()`. The [original clock setup in `main.c` (lines 165–177)](https://github.com/thdtjdgur/StepTracer_Ray/blob/541b3a8a8c5d31744b650fb8099c2a25d44bdfea/SofteWare/Stm_3rd_Code/Core/Src/main.c#L165-L177) used a 20 MHz external oscillator in HSE bypass mode. `HAL_RCC_OscConfig()` returned a non-`HAL_OK` status, triggering the error handler. The debugger showed `HSERDY = 0` and `PLLRDY = 0`.
 2. **Oscilloscope measurements.** I measured **20 MHz** at both the oscillator output and the MCU’s `PF0/OSC_IN` metal lead (pin 12). The clock signal reached the pin, but the HSE ready flag stayed clear.
-3. **Suspected cause.** I had soldered the MCU by hand and suspected that heat from the soldering iron might have damaged the MCU’s `PF0` input circuit. The frequency readings alone could not confirm the voltage levels at the pin or establish thermal damage as the cause.
-
-As a workaround, I [switched the PLL input to the internal HSI oscillator in `main.c` (lines 165–174)](https://github.com/thdtjdgur/StepTracer_Ray/blob/1ee35973e4bdfc4bc48bd105dddf532725585454/SofteWare/Stm_3rd_Code/Core/Src/main.c#L165-L174). This configuration targets the same 170 MHz system clock without relying on the external input.
+3. **Initial hypothesis.** I had soldered the MCU by hand and suspected that heat from the iron might have damaged the `PF0` input circuit. The frequency measurements alone could not establish whether the signal met the input voltage requirements.
+4. **Competition workaround.** With the competition approaching, I [switched the PLL input from HSE to the internal 16 MHz oscillator (HSI)](https://github.com/thdtjdgur/StepTracer_Ray/blob/1ee35973e4bdfc4bc48bd105dddf532725585454/SofteWare/Stm_3rd_Code/Core/Src/main.c#L165-L174) and adjusted the PLL settings to maintain a nominal 170 MHz system clock. I ran the line tracer at the competition using [this HSI configuration in `main.c` (lines 165–174)](https://github.com/thdtjdgur/StepTracer_Ray/blob/a1bc2ac6699eb6077a19dc111af1d601f13f96f2/SofteWare/2026_University_of_Seoul%20_code/Core/Src/main.c#L165-L174).
+5. **Post-competition test.** I soldered a new MCU onto the board and verified that the line tracer ran from the external 20 MHz oscillator. Replacing the MCU also changed its solder joints, so the test could not distinguish between damage to the original MCU and a faulty solder connection.
 
 ## Detailed Code Analysis
 
