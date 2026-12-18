@@ -157,6 +157,16 @@ D = Kd * (y[n] - y[n-1])
 
 The cutoff frequency `Fc` is adjustable from the OLED menu. Lower values provide stronger smoothing but slower response; higher values follow the line position faster but pass more sensor noise.
 
+## STM32 Clock Debugging
+
+During startup testing on the custom STM32G474VET6 board, the firmware stopped in `Error_Handler()` before peripheral initialization.
+
+1. **Debugger findings.** I followed the call stack to `SystemClock_Config()`. The [original clock setup in `main.c` (lines 165–177)](https://github.com/thdtjdgur/StepTracer_Ray/blob/541b3a8a8c5d31744b650fb8099c2a25d44bdfea/SofteWare/Stm_3rd_Code/Core/Src/main.c#L165-L177) used a 20 MHz external oscillator in HSE bypass mode. `HAL_RCC_OscConfig()` returned a non-`HAL_OK` status, triggering the error handler. The debugger showed `HSERDY = 0` and `PLLRDY = 0`.
+2. **Oscilloscope measurements.** I measured **20 MHz** at both the oscillator output and the MCU’s `PF0/OSC_IN` metal lead (pin 12). The clock signal reached the pin, but the HSE ready flag stayed clear.
+3. **Suspected cause.** I had soldered the MCU by hand and suspected that heat from the soldering iron might have damaged the MCU’s `PF0` input circuit. The frequency readings alone could not confirm the voltage levels at the pin or establish thermal damage as the cause.
+
+As a workaround, I [switched the PLL input to the internal HSI oscillator in `main.c` (lines 165–174)](https://github.com/thdtjdgur/StepTracer_Ray/blob/1ee35973e4bdfc4bc48bd105dddf532725585454/SofteWare/Stm_3rd_Code/Core/Src/main.c#L165-L174). This configuration targets the same 170 MHz system clock without relying on the external input.
+
 ## Detailed Code Analysis
 
 - Third-race deep dive: [`docs/extremerun-analysis.md`](docs/extremerun-analysis.md)
